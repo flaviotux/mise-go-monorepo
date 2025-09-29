@@ -1,0 +1,57 @@
+#!/usr/bin/env sh
+set -e
+
+#MISE description="Create a new Go application in apps/ directory"
+#MISE alias="g:app"
+#USAGE arg "<app-name>" help "Name of the new Go application (e.g., web, api)"
+
+# Parse arguments
+APP_NAME="$usage_app_name"
+
+if [ -z "$APP_NAME" ]; then
+  echo "Usage: mise run generate:app <app-name>"
+  echo "Example: mise run generate:app web"
+  echo "Example: mise run generate:app api"
+  exit 1
+fi
+
+APP_DIR="apps/$APP_NAME"
+
+if [ -d "$APP_DIR" ]; then
+  echo "Error: Directory $APP_DIR already exists."
+  exit 1
+fi
+
+echo "Creating new Go app: $APP_NAME"
+
+# Create app directory
+mkdir -p "$APP_DIR"
+
+# Use internal tasks to generate app components
+mise run generate:app:init-module "$APP_NAME" "$APP_DIR"
+mise run generate:app:create-main "$APP_NAME" "$APP_DIR"
+mise run generate:app:create-config "$APP_NAME" "$APP_DIR"
+mise run generate:app:create-test "$APP_NAME" "$APP_DIR"
+mise run generate:app:create-docker "$APP_NAME" "$APP_DIR"
+
+# Add to Go workspace
+echo "Adding to Go workspace..."
+go work use "./apps/$APP_NAME"
+
+echo "✅ Created new Go app: $APP_NAME"
+echo "📁 Location: apps/$APP_NAME"
+echo "🏗️  Structure: main.go (you can restructure as needed)"
+echo ""
+echo "Available commands:"
+echo "🚀 Run:   mise run dev:app --app $APP_NAME"
+echo "🔧 Build: mise run build:app --app $APP_NAME"
+echo "🧪 Test:  mise run test:app --app $APP_NAME"
+echo "🔍 Lint:  mise run lint:app --app $APP_NAME"
+echo "🐳 Docker: mise run docker:build:app --app $APP_NAME"
+echo ""
+echo "Or run from app directory:"
+echo "📁 cd apps/$APP_NAME && mise run dev"
+echo ""
+echo "💡 To use a different structure (e.g., cmd/server), just:"
+echo "   1. Create your desired directory structure"
+echo "   2. Update the tasks in apps/$APP_NAME/.mise.toml accordingly"

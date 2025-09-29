@@ -1,0 +1,31 @@
+[env]
+APP_NEME = "web"
+PORT = "8081"
+
+[tasks.dev]
+run = "go run ."
+description = "Run web in development mode"
+
+[tasks.build]
+run = "go build -o ../../bin/web ."
+description = "Build web binary"
+
+[tasks.test]
+run = "go test ./..."
+description = "Run web tests"
+
+[tasks.lint]
+run = "golangci-lint run ./..."
+description = "Lint web code"
+
+[tasks.format]
+run = "go fmt ./..."
+description = "Format web code"
+
+[tasks."docker:build"]
+run = "docker build -t arcade-web ."
+description = "Build Docker image for web"
+
+[tasks."docker:run"]
+run = "docker run --rm -p 8081:8081 arcade-web"
+description = "Run web Docker container"

@@ -1,0 +1,18 @@
+#!/usr/bin/env sh
+set -e
+
+#MISE description="Initialize Go module for new app"
+#MISE hide=true
+
+APP_NAME="$1"
+APP_DIR="$2"
+
+if [ -z "$APP_NAME" ] || [ -z "$APP_DIR" ]; then
+  echo "Usage: mise run generate:app:init-module <app-name> <app-dir>"
+  exit 1
+fi
+
+echo "Initializing Go module..."
+cd "$APP_DIR"
+go mod init "jubrasil/arcade/$APP_NAME"
+go mod edit -go=1.25.1

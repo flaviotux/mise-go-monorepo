@@ -1,0 +1,35 @@
+#!/usr/bin/env sh
+set -e
+
+#MISE description="Generate main.go for new app"
+#MISE hide=true
+
+APP_NAME="$1"
+APP_DIR="$2"
+
+if [ -z "$APP_NAME" ] || [ -z "$APP_DIR" ]; then
+  echo "Usage: mise run generate:app:create-main <app-name> <app-dir>"
+  exit 1
+fi
+
+echo "Creating main.go..."
+cd "$APP_DIR"
+
+cat > "main.go" << EOF
+package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+)
+
+func main() {
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "Hello from $APP_NAME!")
+	})
+
+	fmt.Println("Starting $APP_NAME server on :8080")
+	log.Fatal(http.ListenAndServe(":8080", nil))
+}
+EOF

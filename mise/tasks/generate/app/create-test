@@ -1,0 +1,27 @@
+#!/usr/bin/env sh
+set -e
+
+#MISE description="Generate test file for new app"
+#MISE hide=true
+
+APP_NAME="$1"
+APP_DIR="$2"
+
+if [ -z "$APP_NAME" ] || [ -z "$APP_DIR" ]; then
+  echo "Usage: mise run generate:app:create-test <app-name> <app-dir>"
+  exit 1
+fi
+
+echo "Creating test file..."
+cd "$APP_DIR"
+
+cat > main_test.go << EOF
+package main
+
+import "testing"
+
+func TestMain(t *testing.T) {
+	// Add your tests here
+	t.Log("$APP_NAME tests")
+}
+EOF

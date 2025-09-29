@@ -1,0 +1,46 @@
+#!/usr/bin/env sh
+set -e
+
+#MISE description="Generate .mise.toml configuration for new app"
+#MISE hide=true
+
+APP_NAME="$1"
+APP_DIR="$2"
+
+if [ -z "$APP_NAME" ] || [ -z "$APP_DIR" ]; then
+  echo "Usage: mise run generate:app:create-config <app-name> <app-dir>"
+  exit 1
+fi
+
+echo "Creating mise:toml configuration..."
+cd "$APP_DIR"
+
+cat > mise.toml << EOF
+[tasks.dev]
+run = "go run ."
+description = "Run $APP_NAME in development mode"
+
+[tasks.build]
+run = "go build -o ../../bin/$APP_NAME ."
+description = "Build $APP_NAME binary"
+
+[tasks.test]
+run = "go test ./..."
+description = "Run $APP_NAME tests"
+
+[tasks.lint]
+run = "golangci-lint run ./..."
+description = "Lint $APP_NAME code"
+
+[tasks.format]
+run = "go fmt ./..."
+description = "Format $APP_NAME code"
+
+[tasks."docker:build"]
+run = "docker build -t arcade-$APP_NAME ."
+description = "Build Docker image for $APP_NAME"
+
+[tasks."docker:run"]
+run = "docker run --rm -p 8080:8080 arcade-$APP_NAME"
+description = "Run $APP_NAME Docker container"
+EOF

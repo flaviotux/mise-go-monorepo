@@ -1,0 +1,50 @@
+#!/usr/bin/env sh
+set -e
+
+#MISE description="Generate Dockerfile for new app"
+#MISE hide=true
+
+APP_NAME="$1"
+APP_DIR="$2"
+
+if [ -z "$APP_NAME" ] || [ -z "$APP_DIR" ]; then
+  echo "Usage: mise run generate:app:create-docker <app-name> <app-dir>"
+  exit 1
+fi
+
+echo "Creating Dockerfile..."
+cd "$APP_DIR"
+
+cat > Dockerfile << EOF
+# Build stage
+FROM golang:1.25.1-alpine AS builder
+
+WORKDIR /app
+
+# Copy go mod files
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy source code
+COPY . .
+
+# Build the application
+RUN go build -o main .
+
+# Final stage
+FROM alpine:latest
+
+# Install ca-certificates for HTTPS requests
+RUN apk --no-cache add ca-certificates tzdata
+
+WORKDIR /root/
+
+# Copy the binary from builder stage
+COPY --from=builder /app/main .
+
+# Expose port (you may want to change this)
+EXPOSE 8080
+
+# Run the binary
+CMD ["./main"]
+EOF

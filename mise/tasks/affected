@@ -1,0 +1,70 @@
+#!/bin/bash
+set -euo pipefail
+
+#MISE description="Run tasks only for affected Go apps in apps/ directory"
+#USAGE flag "-t --task <task>"  help "Build only affected apps"
+#USAGE flag "-x --exclude <app>" help "Exclude specific app from being built"
+
+# Get the base commit (default to main, but allow override)
+BASE_COMMIT=${1:-"main"}
+
+# If main doesn't exist, try origin/main, then HEAD~1
+if ! git rev-parse --verify "$BASE_COMMIT" >/dev/null 2>&1; then
+    if git rev-parse --verify "origin/main" >/dev/null 2>&1; then
+        BASE_COMMIT="origin/main"
+    else
+        BASE_COMMIT="HEAD~1"
+    fi
+fi
+
+# Get changed files since base commit
+CHANGED_FILES=$(git diff --name-only "$BASE_COMMIT"...HEAD 2>/dev/null || echo "")
+
+if [ -z "$CHANGED_FILES" ]; then
+    CHANGED_FILES=$(git diff --name-only HEAD 2>/dev/null || echo "")
+fi
+
+if [ -z "$CHANGED_FILES" ]; then
+    exit 0
+fi
+
+# Find affected apps
+AFFECTED_APPS=""
+
+# Check each app directory
+for app_dir in $APPS_DIR/*/; do
+    if [ -d "$app_dir" ]; then
+        app_name=$(basename "$app_dir")
+
+        # Check if any changed files are in this app's directory
+        if echo "$CHANGED_FILES" | grep -q "^$app_dir"; then
+            AFFECTED_APPS="$AFFECTED_APPS $app_name"
+            continue
+        fi
+
+        # Check if go.work or shared files changed (affects all apps)
+        if echo "$CHANGED_FILES" | grep -qE "^(go\.work|go\.work\.sum|\.golangci\.yml|mise/)"; then
+            AFFECTED_APPS="$AFFECTED_APPS $app_name"
+            continue
+        fi
+    fi
+done
+
+# Remove duplicates and trim
+AFFECTED_APPS=$(echo "$AFFECTED_APPS" | tr ' ' '\n' | sort -u | tr '\n' ' ' | sed 's/^ *//;s/ *$//')
+
+# Exclude apps if specificed
+if [ -n "${usage_exclude:-}" ]; then
+	for exclude_app in ${usage_exclude//,/ }; do
+		AFFECTED_APPS=$(echo "$AFFECTED_APPS" | tr ' ' '\n' | grep -v "^$exclude_app$" | tr '\n' ' ' | sed 's/^ *//;s/ *$//')
+	done
+fi
+
+if [ -z "$AFFECTED_APPS" ]; then
+	echo "No affected apps to build."
+	exit 0
+fi
+
+for app in $AFFECTED_APPS; do
+	mise run --cd "$APPS_DIR/$app" "$usage_task"
+done

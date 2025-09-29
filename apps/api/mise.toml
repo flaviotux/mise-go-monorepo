@@ -1,0 +1,27 @@
+[env]
+APP_NAME = "api"
+PORT = "8080"
+
+[tasks.dev]
+run = "go run ."
+description = "Run api in development mode"
+
+[tasks.build]
+run = "go build -o ../../bin/api ."
+description = "Build api binary"
+
+[tasks.test]
+run = "go test ./..."
+description = "Run api tests"
+
+[tasks.format]
+run = "go fmt ./..."
+description = "Format api code"
+
+[tasks."docker:build"]
+run = "docker build -t arcade-api ."
+description = "Build Docker image for api"
+
+[tasks."docker:run"]
+run = "docker run --rm -p 8080:8080 arcade-api"
+description = "Run api Docker container"

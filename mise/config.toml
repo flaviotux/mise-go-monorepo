@@ -1,0 +1,32 @@
+# $schema: https://mise.jdx.dev/schema/mise.json
+
+[tools]
+go = "1.25.1"
+golangci-lint = "latest"
+
+[env]
+APPS_DIR = "apps"
+
+[tasks.clean]
+run = "rm -rf bin/* && echo 'Cleaned build artifacts'"
+description = "Clean build artifacts and show confirmation"
+
+[tasks."workspace:init"]
+run = "go work init && find apps -name go.mod -exec dirname {} \\; | xargs go work use"
+description = "Initialize Go workspace with all apps"
+
+[tasks."workspace:sync"]
+run = "find apps -name go.mod -exec dirname {} \\; | xargs go work use"
+description = "Sync Go workspace with all existing apps"
+
+[tasks."docker:up"]
+run = "docker-compose -f deployments/docker-compose.yml up -d"
+description = "Start all services with docker-compose"
+
+[tasks."docker:down"]
+run = "docker-compose -f deployments/docker-compose.yml down"
+description = "Stop all services with docker-compose"
+
+[tasks."docker:logs"]
+run = 'docker-compose -f deployments/docker-compose.yml logs {{option(name="app", default="")}}'
+description = "Show logs for specific app or all apps"
